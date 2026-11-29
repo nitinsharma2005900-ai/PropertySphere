@@ -14,6 +14,18 @@ test.describe('PropertySphere E2E User Journeys', () => {
     await expect(page.getByText('Residences & Studios')).toBeVisible();
   });
 
+  test('theme changes the entire body and persists on reload', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
+    await page.goto('/auth/login');
+    const toggle = page.getByRole('button', { name: 'Toggle color theme' });
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(250, 247, 240)');
+    await toggle.click();
+    await expect(page.locator('html')).toHaveClass(/dark/);
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 20, 18)');
+    await page.reload();
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 20, 18)');
+  });
+
   test('login page renders without exposing admin quick-login credentials', async ({ page }) => {
     await page.goto('/auth/login');
     await expect(page.getByText('Sign in to PropertySphere')).toBeVisible();
