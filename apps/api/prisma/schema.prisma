@@ -1,0 +1,569 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  OWNER
+  BROKER
+  PROSPECTIVE_TENANT
+  ACTIVE_TENANT
+  FACILITY_MANAGER
+  ADMIN
+}
+
+enum PropertyType {
+  APARTMENT
+  VILLA
+  PENTHOUSE
+  COMMERCIAL
+  STUDIO
+}
+
+enum UnitStatus {
+  AVAILABLE
+  RESERVED
+  OCCUPIED
+  MAINTENANCE
+}
+
+enum InquiryStatus {
+  NEW
+  CONTACTED
+  VISIT_SCHEDULED
+  CONVERTED
+  CLOSED
+}
+
+enum VisitStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum ApplicationStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  WITHDRAWN
+  CONTRACT_PENDING
+  COMPLETED
+}
+
+enum LeaseStatus {
+  DRAFT
+  PENDING_SIGNATURE
+  ACTIVE
+  RENEWAL_PENDING
+  TERMINATED
+  EXPIRED
+}
+
+enum RentStatus {
+  PENDING
+  PARTIAL
+  PAID
+  OVERDUE
+  WAIVED
+}
+
+enum DepositStatus {
+  HELD
+  PARTIAL_REFUND
+  REFUNDED
+  FORFEITED
+}
+
+enum PaymentType {
+  RENT
+  DEPOSIT
+  LATE_FEE
+  MAINTENANCE
+}
+
+enum PaymentStatus {
+  INITIATED
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
+enum MaintenancePriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum MaintenanceStatus {
+  OPEN
+  ASSIGNED
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+enum DocumentCategory {
+  LEASE_AGREEMENT
+  KYC_ID
+  INSPECTION_REPORT
+  PAYMENT_RECEIPT
+  MAINTENANCE_INVOICE
+  PROPERTY_DEED
+}
+
+model User {
+  id           String    @id @default(uuid())
+  email        String    @unique
+  passwordHash String    @map("password_hash")
+  fullName     String    @map("full_name")
+  phone        String?
+  role         UserRole
+  isActive     Boolean   @default(true) @map("is_active")
+  avatarUrl    String?   @map("avatar_url")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  refreshTokens          RefreshToken[]
+  ownedProperties        Property[]           @relation("OwnerProperties")
+  brokerListings         Listing[]            @relation("BrokerListings")
+  prospectInquiries      Inquiry[]            @relation("ProspectInquiries")
+  brokerInquiries        Inquiry[]            @relation("BrokerInquiries")
+  prospectVisits         SiteVisit[]          @relation("ProspectVisits")
+  brokerVisits           SiteVisit[]          @relation("BrokerVisits")
+  applications           Application[]        @relation("ApplicantApplications")
+  brokerApplications     Application[]        @relation("BrokerApplications")
+  tenantLeases           Lease[]              @relation("TenantLeases")
+  ownerLeases            Lease[]              @relation("OwnerLeases")
+  brokerLeases           Lease[]              @relation("BrokerLeases")
+  payments               Payment[]            @relation("UserPayments")
+  reportedMaintenance    MaintenanceRequest[] @relation("ReporterMaintenance")
+  assignedMaintenance    MaintenanceRequest[] @relation("AssigneeMaintenance")
+  uploadedDocuments      Document[]           @relation("UploadedDocuments")
+  notifications          Notification[]
+  auditLogs              AuditLog[]           @relation("ActorAuditLogs")
+
+  @@index([role])
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(uuid())
+  userId    String    @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model Property {
+  id            String       @id @default(uuid())
+  ownerId       String       @map("owner_id")
+  name          String
+  propertyType  PropertyType @map("property_type")
+  address       String
+  locality      String
+  city          String
+  state         String
+  pincode       String
+  latitude      Float
+  longitude     Float
+  description   String
+  amenities     String[]
+  images        String[]
+  valuationInr  Decimal      @map("valuation_inr") @db.Decimal(14, 2)
+  yearBuilt     Int?         @map("year_built")
+  isActive      Boolean      @default(true) @map("is_active")
+  createdAt     DateTime     @default(now()) @map("created_at")
+  updatedAt     DateTime     @updatedAt @map("updated_at")
+
+  owner               User                 @relation("OwnerProperties", fields: [ownerId], references: [id])
+  units               Unit[]
+  maintenanceRequests MaintenanceRequest[]
+  documents           Document[]
+
+  @@index([ownerId])
+  @@index([city, locality])
+  @@index([latitude, longitude])
+  @@map("properties")
+}
+
+model Unit {
+  id             String     @id @default(uuid())
+  propertyId     String     @map("property_id")
+  unitNumber     String     @map("unit_number")
+  floor          Int
+  bhk            Int
+  bathrooms      Int        @default(2)
+  areaSqFt       Int        @map("area_sq_ft")
+  furnishing     String     @default("Semi-Furnished")
+  monthlyRentInr Decimal    @map("monthly_rent_inr") @db.Decimal(12, 2)
+  depositInr     Decimal    @map("deposit_inr") @db.Decimal(12, 2)
+  status         UnitStatus @default(AVAILABLE)
+  createdAt      DateTime   @default(now()) @map("created_at")
+  updatedAt      DateTime   @updatedAt @map("updated_at")
+
+  property            Property             @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  listings            Listing[]
+  inquiries           Inquiry[]
+  siteVisits          SiteVisit[]
+  applications        Application[]
+  leases              Lease[]
+  maintenanceRequests MaintenanceRequest[]
+  documents           Document[]
+
+  @@unique([propertyId, unitNumber])
+  @@index([status])
+  @@index([monthlyRentInr])
+  @@map("units")
+}
+
+model Listing {
+  id            String   @id @default(uuid())
+  unitId        String   @map("unit_id")
+  brokerId      String?  @map("broker_id")
+  title         String
+  summary       String
+  askingRentInr Decimal  @map("asking_rent_inr") @db.Decimal(12, 2)
+  depositInr    Decimal  @map("deposit_inr") @db.Decimal(12, 2)
+  availableFrom DateTime @map("available_from")
+  isPublished   Boolean  @default(true) @map("is_published")
+  featured      Boolean  @default(false)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  unit         Unit             @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  broker       User?            @relation("BrokerListings", fields: [brokerId], references: [id])
+  history      ListingHistory[]
+  inquiries    Inquiry[]
+  applications Application[]
+
+  @@index([unitId])
+  @@index([brokerId])
+  @@index([isPublished, featured])
+  @@map("listings")
+}
+
+model ListingHistory {
+  id            String   @id @default(uuid())
+  listingId     String   @map("listing_id")
+  changedById   String   @map("changed_by_id")
+  previousRent  Decimal? @map("previous_rent") @db.Decimal(12, 2)
+  newRent       Decimal  @map("new_rent") @db.Decimal(12, 2)
+  previousState Boolean? @map("previous_state")
+  newState      Boolean  @map("new_state")
+  note          String?
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@index([listingId])
+  @@map("listing_history")
+}
+
+model Inquiry {
+  id         String        @id @default(uuid())
+  listingId  String        @map("listing_id")
+  unitId     String        @map("unit_id")
+  prospectId String        @map("prospect_id")
+  brokerId   String?       @map("broker_id")
+  message    String
+  status     InquiryStatus @default(NEW)
+  createdAt  DateTime      @default(now()) @map("created_at")
+  updatedAt  DateTime      @updatedAt @map("updated_at")
+
+  listing    Listing     @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  unit       Unit        @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  prospect   User        @relation("ProspectInquiries", fields: [prospectId], references: [id])
+  broker     User?       @relation("BrokerInquiries", fields: [brokerId], references: [id])
+  siteVisits SiteVisit[]
+
+  @@index([prospectId])
+  @@index([brokerId])
+  @@index([unitId, status])
+  @@map("inquiries")
+}
+
+model SiteVisit {
+  id          String      @id @default(uuid())
+  inquiryId   String?     @map("inquiry_id")
+  unitId      String      @map("unit_id")
+  prospectId  String      @map("prospect_id")
+  brokerId    String?     @map("broker_id")
+  scheduledAt DateTime    @map("scheduled_at")
+  status      VisitStatus @default(SCHEDULED)
+  notes       String?
+  createdAt   DateTime    @default(now()) @map("created_at")
+  updatedAt   DateTime    @updatedAt @map("updated_at")
+
+  inquiry  Inquiry? @relation(fields: [inquiryId], references: [id])
+  unit     Unit     @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  prospect User     @relation("ProspectVisits", fields: [prospectId], references: [id])
+  broker   User?    @relation("BrokerVisits", fields: [brokerId], references: [id])
+
+  @@index([unitId, scheduledAt])
+  @@index([prospectId])
+  @@index([brokerId])
+  @@map("site_visits")
+}
+
+model Application {
+  id               String            @id @default(uuid())
+  unitId           String            @map("unit_id")
+  listingId        String            @map("listing_id")
+  applicantId      String            @map("applicant_id")
+  brokerId         String?           @map("broker_id")
+  moveInDate       DateTime          @map("move_in_date")
+  leaseTermMonths  Int               @map("lease_term_months")
+  monthlyIncomeInr Decimal           @map("monthly_income_inr") @db.Decimal(12, 2)
+  employmentInfo   String            @map("employment_info")
+  notes            String?
+  status           ApplicationStatus @default(SUBMITTED)
+  reviewedById     String?           @map("reviewed_by_id")
+  reviewedAt       DateTime?         @map("reviewed_at")
+  rejectionReason  String?           @map("rejection_reason")
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
+
+  unit      Unit    @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  listing   Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+  applicant User    @relation("ApplicantApplications", fields: [applicantId], references: [id])
+  broker    User?   @relation("BrokerApplications", fields: [brokerId], references: [id])
+  lease     Lease?
+
+  @@index([unitId, status])
+  @@index([applicantId])
+  @@index([brokerId])
+  @@map("applications")
+}
+
+model Lease {
+  id              String      @id @default(uuid())
+  unitId          String      @map("unit_id")
+  applicationId   String?     @unique @map("application_id")
+  tenantId        String      @map("tenant_id")
+  ownerId         String      @map("owner_id")
+  brokerId        String?     @map("broker_id")
+  startDate       DateTime    @map("start_date") @db.Date
+  endDate         DateTime    @map("end_date") @db.Date
+  monthlyRentInr  Decimal     @map("monthly_rent_inr") @db.Decimal(12, 2)
+  depositInr      Decimal     @map("deposit_inr") @db.Decimal(12, 2)
+  dueDayOfMonth   Int         @default(5) @map("due_day_of_month")
+  status          LeaseStatus @default(DRAFT)
+  esignEnvelopeId String?     @map("esign_envelope_id")
+  esignStatus     String      @default("NOT_SENT") @map("esign_status")
+  signedAt        DateTime?   @map("signed_at")
+  terminatedAt    DateTime?   @map("terminated_at")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  unit                Unit                 @relation(fields: [unitId], references: [id])
+  application         Application?         @relation(fields: [applicationId], references: [id])
+  tenant              User                 @relation("TenantLeases", fields: [tenantId], references: [id])
+  owner               User                 @relation("OwnerLeases", fields: [ownerId], references: [id])
+  broker              User?                @relation("BrokerLeases", fields: [brokerId], references: [id])
+  occupants           Occupant[]
+  rentSchedules       RentSchedule[]
+  deposit             Deposit?
+  payments            Payment[]
+  maintenanceRequests MaintenanceRequest[]
+  documents           Document[]
+
+  @@index([unitId, status])
+  @@index([tenantId])
+  @@index([ownerId])
+  @@map("leases")
+}
+
+model Occupant {
+  id           String   @id @default(uuid())
+  leaseId      String   @map("lease_id")
+  fullName     String   @map("full_name")
+  relationship String
+  phone        String?
+  isPrimary    Boolean  @default(false) @map("is_primary")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  lease Lease @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+
+  @@index([leaseId])
+  @@map("occupants")
+}
+
+model RentSchedule {
+  id            String     @id @default(uuid())
+  leaseId       String     @map("lease_id")
+  periodMonth   String     @map("period_month")
+  dueDate       DateTime   @map("due_date") @db.Date
+  amountInr     Decimal    @map("amount_inr") @db.Decimal(12, 2)
+  paidAmountInr Decimal    @default(0) @map("paid_amount_inr") @db.Decimal(12, 2)
+  lateFeeInr    Decimal    @default(0) @map("late_fee_inr") @db.Decimal(12, 2)
+  status        RentStatus @default(PENDING)
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  lease    Lease     @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  payments Payment[]
+
+  @@unique([leaseId, periodMonth])
+  @@index([status, dueDate])
+  @@map("rent_schedules")
+}
+
+model Deposit {
+  id             String        @id @default(uuid())
+  leaseId        String        @unique @map("lease_id")
+  amountInr      Decimal       @map("amount_inr") @db.Decimal(12, 2)
+  heldAmountInr  Decimal       @map("held_amount_inr") @db.Decimal(12, 2)
+  refundedInr    Decimal       @default(0) @map("refunded_inr") @db.Decimal(12, 2)
+  deductionsInr  Decimal       @default(0) @map("deductions_inr") @db.Decimal(12, 2)
+  status         DepositStatus @default(HELD)
+  notes          String?
+  updatedAt      DateTime      @updatedAt @map("updated_at")
+
+  lease Lease @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+
+  @@map("deposits")
+}
+
+model Payment {
+  id               String        @id @default(uuid())
+  leaseId          String        @map("lease_id")
+  rentScheduleId   String?       @map("rent_schedule_id")
+  payerId          String        @map("payer_id")
+  amountInr        Decimal       @map("amount_inr") @db.Decimal(12, 2)
+  paymentType      PaymentType   @map("payment_type")
+  gateway          String        @default("DEMO_SANDBOX")
+  gatewayOrderId   String?       @map("gateway_order_id")
+  gatewayPaymentId String?       @map("gateway_payment_id")
+  idempotencyKey   String        @unique @map("idempotency_key")
+  status           PaymentStatus @default(INITIATED)
+  paidAt           DateTime?     @map("paid_at")
+  createdAt        DateTime      @default(now()) @map("created_at")
+
+  lease        Lease         @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  rentSchedule RentSchedule? @relation(fields: [rentScheduleId], references: [id])
+  payer        User          @relation("UserPayments", fields: [payerId], references: [id])
+
+  @@index([leaseId])
+  @@index([payerId])
+  @@index([status])
+  @@map("payments")
+}
+
+model MaintenanceRequest {
+  id               String              @id @default(uuid())
+  propertyId       String              @map("property_id")
+  unitId           String              @map("unit_id")
+  leaseId          String?             @map("lease_id")
+  reporterId       String              @map("reporter_id")
+  assigneeId       String?             @map("assignee_id")
+  title            String
+  description      String
+  category         String
+  priority         MaintenancePriority @default(MEDIUM)
+  status           MaintenanceStatus   @default(OPEN)
+  estimatedCostInr Decimal?            @map("estimated_cost_inr") @db.Decimal(12, 2)
+  actualCostInr    Decimal?            @map("actual_cost_inr") @db.Decimal(12, 2)
+  resolvedAt       DateTime?           @map("resolved_at")
+  createdAt        DateTime            @default(now()) @map("created_at")
+  updatedAt        DateTime            @updatedAt @map("updated_at")
+
+  property  Property   @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit      Unit       @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  lease     Lease?     @relation(fields: [leaseId], references: [id])
+  reporter  User       @relation("ReporterMaintenance", fields: [reporterId], references: [id])
+  assignee  User?      @relation("AssigneeMaintenance", fields: [assigneeId], references: [id])
+  documents Document[]
+
+  @@index([propertyId, status])
+  @@index([unitId])
+  @@index([assigneeId])
+  @@map("maintenance_requests")
+}
+
+model Document {
+  id            String           @id @default(uuid())
+  propertyId    String?          @map("property_id")
+  unitId        String?          @map("unit_id")
+  leaseId       String?          @map("lease_id")
+  maintenanceId String?          @map("maintenance_id")
+  uploadedById  String           @map("uploaded_by_id")
+  title         String
+  category      DocumentCategory
+  storageKey    String           @unique @map("storage_key")
+  mimeType      String           @map("mime_type")
+  sizeBytes     Int              @map("size_bytes")
+  isPrivate     Boolean          @default(true) @map("is_private")
+  createdAt     DateTime         @default(now()) @map("created_at")
+
+  property    Property?           @relation(fields: [propertyId], references: [id], onDelete: Cascade)
+  unit        Unit?               @relation(fields: [unitId], references: [id], onDelete: Cascade)
+  lease       Lease?              @relation(fields: [leaseId], references: [id], onDelete: Cascade)
+  maintenance MaintenanceRequest? @relation(fields: [maintenanceId], references: [id], onDelete: Cascade)
+  uploadedBy  User                @relation("UploadedDocuments", fields: [uploadedById], references: [id])
+
+  @@index([leaseId])
+  @@index([propertyId])
+  @@index([uploadedById])
+  @@map("documents")
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  title     String
+  message   String
+  type      String   @default("INFO")
+  isRead    Boolean  @default(false) @map("is_read")
+  link      String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  actorId    String?  @map("actor_id")
+  action     String
+  entityType String   @map("entity_type")
+  entityId   String   @map("entity_id")
+  requestId  String?  @map("request_id")
+  metadata   Json?
+  ipAddress  String?  @map("ip_address")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  actor User? @relation("ActorAuditLogs", fields: [actorId], references: [id])
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@map("audit_logs")
+}
+
+model FailedJob {
+  id         String    @id @default(uuid())
+  queueName  String    @map("queue_name")
+  jobId      String    @map("job_id")
+  payload    Json
+  error      String
+  attempts   Int       @default(1)
+  resolvedAt DateTime? @map("resolved_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+
+  @@index([queueName, resolvedAt])
+  @@map("failed_jobs")
+}
