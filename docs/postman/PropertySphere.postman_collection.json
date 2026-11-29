@@ -1,0 +1,135 @@
+{
+  "info": {
+    "name": "PropertySphere API Collection",
+    "description": "Complete REST API collection for PropertySphere (Auth, Properties, Listings, Lifecycle, Leases, Finance, Maintenance, Documents, Analytics).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:4000/api/v1" },
+    { "key": "analyticsUrl", "value": "http://localhost:8000/api/v1" },
+    { "key": "accessToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"arjun.mehta@propertysphere.example\",\"password\":\"PropertySphere@2026\"}"
+            }
+          }
+        },
+        {
+          "name": "Current User (/me)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/auth/me",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Listings & Search",
+      "item": [
+        {
+          "name": "Search Listings",
+          "request": { "method": "GET", "url": "{{baseUrl}}/listings?city=Mumbai" }
+        },
+        {
+          "name": "Geospatial Radius Search (FastAPI)",
+          "request": {
+            "method": "POST",
+            "url": "{{analyticsUrl}}/geo/search",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"center_lat\":19.0607,\"center_lon\":72.8265,\"radius_km\":25,\"items\":[]}"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rental Lifecycle & Leases",
+      "item": [
+        {
+          "name": "Submit Inquiry",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/lifecycle/inquiries",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\"listingId\":\"<listing-uuid>\",\"message\":\"Interested in 12-month lease\"}" }
+          }
+        },
+        {
+          "name": "Submit Application",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/lifecycle/applications",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"listingId\":\"<listing-uuid>\",\"moveInDate\":\"2026-12-15\",\"leaseTermMonths\":12,\"monthlyIncomeInr\":500000,\"employmentInfo\":\"Senior Architect\"}"
+            }
+          }
+        },
+        {
+          "name": "Activate Lease",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/leases/<lease-uuid>/activate",
+            "header": [{ "key": "Authorization", "value": "Bearer {{accessToken}}" }]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Finance & Maintenance",
+      "item": [
+        {
+          "name": "Initiate Rent Payment",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/finance/payments/initiate",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"leaseId\":\"<lease-uuid>\",\"amountInr\":185000,\"paymentType\":\"RENT\",\"idempotencyKey\":\"pm-test-001\"}"
+            }
+          }
+        },
+        {
+          "name": "Create Maintenance Request",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/maintenance",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{accessToken}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"unitId\":\"<unit-uuid>\",\"title\":\"AC Servicing\",\"description\":\"Filter cleaning required\",\"category\":\"HVAC\",\"priority\":\"MEDIUM\"}"
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
