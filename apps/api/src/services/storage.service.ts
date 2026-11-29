@@ -2,6 +2,7 @@ import crypto from 'crypto';
 import fs from 'fs/promises';
 import path from 'path';
 import { env } from '../config/env';
+import { prisma } from '../config/prisma';
 
 const UPLOAD_ROOT = path.resolve(process.cwd(), 'uploads');
 
@@ -10,6 +11,11 @@ export async function ensureUploadRoot() {
 }
 
 export async function saveDocumentBuffer(storageKey: string, buffer: Buffer): Promise<void> {
+  if (env.STORAGE_DRIVER === 'postgres') {
+    await prisma.$executeRaw`INSERT INTO document_blobs (storage_key, content) VALUES (${storageKey}, ${buffer}) ON CONFLICT (storage_key) DO UPDATE SET content = EXCLUDED.content`;
+    return;
+  }
+  if (env.STORAGE_DRIVER !== 'local') throw new Error('Configured storage driver is not implemented');
   await ensureUploadRoot();
   const safePath = path.resolve(UPLOAD_ROOT, storageKey.replace(/\.\./g, ''));
   await fs.mkdir(path.dirname(safePath), { recursive: true });
@@ -17,6 +23,11 @@ export async function saveDocumentBuffer(storageKey: string, buffer: Buffer): Pr
 }
 
 export async function readDocumentBuffer(storageKey: string): Promise<Buffer | null> {
+  if (env.STORAGE_DRIVER === 'postgres') {
+    const rows = await prisma.$queryRaw<Array<{ content: Buffer }>>`SELECT content FROM document_blobs WHERE storage_key = ${storageKey}`;
+    return rows[0] ? Buffer.from(rows[0].content) : null;
+  }
+  if (env.STORAGE_DRIVER !== 'local') throw new Error('Configured storage driver is not implemented');
   const safePath = path.resolve(UPLOAD_ROOT, storageKey.replace(/\.\./g, ''));
   try {
     return await fs.readFile(safePath);
