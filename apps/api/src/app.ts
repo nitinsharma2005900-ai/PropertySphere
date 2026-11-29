@@ -85,3 +85,7 @@ export function createApp() {
   app.use(errorHandler);
   return app;
 }
+
+// Vercel's Express preset detects src/app.ts as the entrypoint.
+// Keep the named factory for isolated tests and expose an actual handler for deployment.
+export default createApp();
