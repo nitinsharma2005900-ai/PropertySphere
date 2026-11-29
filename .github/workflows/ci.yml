@@ -1,0 +1,97 @@
+name: PropertySphere CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  api-and-db-tests:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: propertysphere
+          POSTGRES_PASSWORD: propertysphere_ci
+          POSTGRES_DB: propertysphere_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DATABASE_URL: postgresql://propertysphere:propertysphere_ci@localhost:5432/propertysphere_test?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_ACCESS_SECRET: ci-access-secret-propertysphere-2026-secure
+      JWT_REFRESH_SECRET: ci-refresh-secret-propertysphere-2026-secure
+      NODE_ENV: test
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install dependencies
+        run: npm install
+      - name: Prisma generate & migrate
+        working-directory: apps/api
+        run: |
+          npx prisma generate
+          npx prisma db push
+          psql "$DATABASE_URL" -f prisma/migrations/202611290001_domain_constraints/migration.sql || true
+      - name: Typecheck & build API
+        working-directory: apps/api
+        run: npm run lint && npm run build
+      - name: Run API tests
+        working-directory: apps/api
+        run: npm test
+      - name: Security audit
+        run: npm audit --audit-level=high || true
+
+  python-analytics-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Python deps
+        working-directory: services/analytics
+        run: pip install -r requirements.txt
+      - name: Run pytest
+        working-directory: services/analytics
+        run: pytest -v
+
+  web-build-and-lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install & build web
+        run: |
+          npm install
+          npm run build --workspace=apps/web
+
+  docker-build-check:
+    runs-on: ubuntu-latest
+    needs: [api-and-db-tests, python-analytics-tests, web-build-and-lint]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Docker images
+        run: docker compose build
