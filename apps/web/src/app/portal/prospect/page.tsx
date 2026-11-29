@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, FileText, Search } from 'lucide-react';
@@ -8,6 +9,7 @@ import { PortalShell } from '@/components/PortalShell';
 import { apiFetch, formatINR } from '@/lib/api';
 
 export default function ProspectPortalPage() {
+  const section = usePathname().split('/')[3] || 'overview';
   const queryClient = useQueryClient();
   const [msg, setMsg] = useState('');
 
@@ -40,6 +42,7 @@ export default function ProspectPortalPage() {
       subtitle="Track your scheduled site visits, submitted rental applications, and approval progress."
       allowedRoles={['PROSPECTIVE_TENANT', 'ACTIVE_TENANT', 'ADMIN']}
     >
+      {section === 'overview' && <div className="grid grid-cols-2 md:grid-cols-2 gap-3"><Link href="/portal/prospect/applications" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">Applications</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{applications.length}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link><Link href="/portal/prospect/visits" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">Site visits</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{visits.length}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link></div>}
       <div className="flex justify-between items-center">
         {msg ? <p className="text-xs font-semibold text-emerald">{msg}</p> : <span />}
         <Link
@@ -50,7 +53,8 @@ export default function ProspectPortalPage() {
         </Link>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6">
+      <div className={section === 'overview' ? "grid md:grid-cols-2 gap-6" : "grid grid-cols-1 gap-6"}>
+        {(section === 'overview' || section === 'applications') && (
         <div className="p-6 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-4">
           <h2 className="font-serif text-xl font-bold flex items-center gap-2">
             <FileText className="w-5 h-5 text-gold" /> My Applications
@@ -78,9 +82,11 @@ export default function ProspectPortalPage() {
               )}
             </div>
           ))}
-          {applications.length === 0 && <p className="text-xs text-charcoal/60">No applications submitted yet.</p>}
+          {applications.length === 0 && <p className="text-xs text-charcoal/60 dark:text-ivory/70">No applications submitted yet.</p>}
         </div>
+        )}
 
+        {(section === 'overview' || section === 'visits') && (
         <div className="p-6 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-4">
           <h2 className="font-serif text-xl font-bold flex items-center gap-2">
             <Calendar className="w-5 h-5 text-gold" /> Scheduled Site Visits
@@ -100,8 +106,9 @@ export default function ProspectPortalPage() {
               </span>
             </div>
           ))}
-          {visits.length === 0 && <p className="text-xs text-charcoal/60">No site visits scheduled.</p>}
+          {visits.length === 0 && <p className="text-xs text-charcoal/60 dark:text-ivory/70">No site visits scheduled.</p>}
         </div>
+        )}
       </div>
     </PortalShell>
   );
