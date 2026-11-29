@@ -54,6 +54,7 @@ router.get('/', optionalAuth, async (req, res, next) => {
               { summary: { contains: search, mode: 'insensitive' } },
               { unit: { property: { name: { contains: search, mode: 'insensitive' } } } },
               { unit: { property: { locality: { contains: search, mode: 'insensitive' } } } },
+              { unit: { property: { city: { contains: search, mode: 'insensitive' } } } },
             ],
           }
         : {}),
