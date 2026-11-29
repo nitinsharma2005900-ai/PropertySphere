@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { CreditCard, Download, FileSignature, FileText, Wrench } from 'lucide-react';
 import { PortalShell } from '@/components/PortalShell';
@@ -28,6 +30,7 @@ interface LeaseItem {
 }
 
 export default function TenantPortalPage() {
+  const section = usePathname().split('/')[3] || 'overview';
   const queryClient = useQueryClient();
   const [msg, setMsg] = useState('');
   const [ticketTitle, setTicketTitle] = useState('');
@@ -126,10 +129,12 @@ export default function TenantPortalPage() {
       subtitle="Manage your lease agreement, sandbox e-signature, INR rent schedules, receipts, and maintenance requests."
       allowedRoles={['ACTIVE_TENANT', 'PROSPECTIVE_TENANT', 'ADMIN']}
     >
+      {section === 'overview' && <div className="grid grid-cols-2 md:grid-cols-3 gap-3"><Link href="/portal/tenant/lease" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">Leases</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{leases.length}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link><Link href="/portal/tenant/rent" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">Rent schedules</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{leases.reduce((sum,l)=>sum+l.rentSchedules.length,0)}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link><Link href="/portal/tenant/receipts" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">Payment records</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{payments.length}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link></div>}
       {msg && (
         <div className="p-3 rounded-xl bg-emerald/15 border border-emerald/30 text-xs font-semibold">{msg}</div>
       )}
 
+      {(section === 'overview' || section === 'lease' || section === 'rent') && (<>
       {leases.map((lease) => (
         <div key={lease.id} className="p-6 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-5">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -221,8 +226,10 @@ export default function TenantPortalPage() {
           </div>
         </div>
       ))}
+      </>)}
 
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className={section === 'overview' ? "grid lg:grid-cols-2 gap-6" : "grid grid-cols-1 gap-6"}>
+        {(section === 'overview' || section === 'maintenance') && (
         <div className="p-6 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-4">
           <h2 className="font-serif text-xl font-bold flex items-center gap-2">
             <Wrench className="w-5 h-5 text-gold" /> Raise Maintenance Request
@@ -258,7 +265,9 @@ export default function TenantPortalPage() {
             </button>
           </form>
         </div>
+        )}
 
+        {(section === 'overview' || section === 'receipts') && (
         <div className="p-6 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-4">
           <h2 className="font-serif text-xl font-bold flex items-center gap-2">
             <FileText className="w-5 h-5 text-gold" /> Payment Receipts &amp; Private Vault
@@ -298,6 +307,7 @@ export default function TenantPortalPage() {
             ))}
           </div>
         </div>
+        )}
       </div>
     </PortalShell>
   );
