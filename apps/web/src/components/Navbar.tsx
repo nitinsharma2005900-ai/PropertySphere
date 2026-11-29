@@ -15,10 +15,9 @@ export function Navbar() {
 
   useEffect(() => {
     const stored = localStorage.getItem('ps_theme');
-    if (stored === 'dark') {
-      document.documentElement.classList.add('dark');
-      setDark(true);
-    }
+    const enabled = stored === 'dark' || (stored === null && window.matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', enabled);
+    setDark(enabled);
   }, []);
 
   const toggleTheme = () => {
@@ -78,6 +77,7 @@ export function Navbar() {
           <button
             onClick={toggleTheme}
             aria-label="Toggle color theme"
+            aria-pressed={dark}
             className="p-2 rounded-lg border border-gold/30 hover:bg-forest/10 dark:hover:bg-ivory/10 transition-colors"
           >
             {dark ? <Sun className="w-4 h-4 text-gold" /> : <Moon className="w-4 h-4 text-forest" />}
@@ -128,6 +128,7 @@ export function Navbar() {
 
       {mobileOpen && (
         <div className="md:hidden px-4 pb-4 pt-2 space-y-2 border-t border-gold/20 bg-ivory dark:bg-charcoal">
+          <button type="button" onClick={toggleTheme} aria-label="Toggle color theme" aria-pressed={dark} className="flex items-center gap-2 py-2 text-sm font-medium">{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}{dark ? "Light mode" : "Dark mode"}</button>
           <Link href="/listings" onClick={() => setMobileOpen(false)} className="block py-2 text-sm font-medium">
             Explore Residences
           </Link>
