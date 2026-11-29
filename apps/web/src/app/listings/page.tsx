@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -37,7 +37,12 @@ interface ListingItem {
 function ListingsContent() {
   const searchParams = useSearchParams();
   const [city, setCity] = useState(searchParams.get('city') ?? '');
-  const [q, setQ] = useState('');
+  const [q, setQ] = useState(searchParams.get('q') ?? '');
+  const [sort, setSort] = useState('recommended');
+  const [savedOnly, setSavedOnly] = useState(false);
+  const [storageReady, setStorageReady] = useState(false);
+  useEffect(() => { try { const value = JSON.parse(localStorage.getItem('ps_saved_listings') || '[]'); if (Array.isArray(value)) setFavorites(value.filter(v => typeof v === 'string')); } catch {} setStorageReady(true); }, []);
+  useEffect(() => { if (storageReady) localStorage.setItem('ps_saved_listings', JSON.stringify(favorites)); }, [favorites, storageReady]);
   const [bhk, setBhk] = useState('');
   const [maxRent, setMaxRent] = useState('');
   const [favorites, setFavorites] = useState<string[]>([]);
@@ -45,7 +50,7 @@ function ListingsContent() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
   const queryString = useMemo(() => {
-    const p = new URLSearchParams();
+    const p = new URLSearchParams({ limit: '50' });
     if (city.trim()) p.set('city', city.trim());
     if (q.trim()) p.set('q', q.trim());
     if (bhk) p.set('bhk', bhk);
@@ -59,7 +64,7 @@ function ListingsContent() {
     retry: false,
   });
 
-  const items = data?.items ?? [];
+  const items = [...(data?.items ?? [])].filter(item => !savedOnly || favorites.includes(item.id)).sort((a,b) => sort === 'rent-low' ? Number(a.askingRentInr)-Number(b.askingRentInr) : sort === 'rent-high' ? Number(b.askingRentInr)-Number(a.askingRentInr) : sort === 'area' ? b.unit.areaSqFt-a.unit.areaSqFt : 0);
 
   const markers: MapMarkerItem[] = items.map((item) => ({
     id: item.id,
@@ -108,7 +113,7 @@ function ListingsContent() {
             <option value="Mumbai">Mumbai</option>
             <option value="Bengaluru">Bengaluru</option>
             <option value="Pune">Pune</option>
-            <option value="Hyderabad">Hyderabad</option>
+            <option value="Hyderabad">Hyderabad</option><option value="Indore">Indore</option><option value="Bhopal">Bhopal</option><option value="New Delhi">New Delhi</option><option value="Ahmedabad">Ahmedabad</option><option value="Jaipur">Jaipur</option><option value="Chennai">Chennai</option><option value="Kolkata">Kolkata</option>
           </select>
           <select
             value={bhk}
@@ -126,13 +131,14 @@ function ListingsContent() {
             className="px-3 py-2 rounded-xl bg-white dark:bg-charcoal-800 border border-gold/30 text-sm"
           >
             <option value="">Any Budget</option>
-            <option value="150000">Up to ₹1,50,000</option>
+            <option value="30000">Up to ₹30,000</option><option value="50000">Up to ₹50,000</option><option value="100000">Up to ₹1,00,000</option><option value="150000">Up to ₹1,50,000</option>
             <option value="175000">Up to ₹1,75,000</option>
             <option value="250000">Up to ₹2,50,000</option>
           </select>
         </div>
       </div>
 
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-gold/20 py-3"><p className="text-sm" role="status">{isLoading ? 'Loading homes…' : isError ? 'Listings unavailable' : `${items.length} demo residences found`} <span className="block text-xs text-charcoal/60 dark:text-ivory/70">Illustrative properties and photographs for assessment use.</span></p><div className="flex flex-wrap gap-2"><button type="button" aria-pressed={savedOnly} onClick={() => setSavedOnly(!savedOnly)} className="px-3 py-2 rounded-lg border border-gold/40 text-sm">{savedOnly ? 'Show all homes' : `Saved homes (${favorites.length})`}</button><select aria-label="Sort listings" value={sort} onChange={e=>setSort(e.target.value)} className="px-3 py-2 rounded-lg bg-white dark:bg-charcoal border border-gold/30 text-sm"><option value="recommended">Recommended</option><option value="rent-low">Rent: Low to high</option><option value="rent-high">Rent: High to low</option><option value="area">Largest area</option></select></div></div>
       {/* Comparison Bar */}
       {comparedItems.length > 0 && (
         <div className="p-4 rounded-2xl bg-forest text-ivory flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
@@ -177,6 +183,7 @@ function ListingsContent() {
                   setQ('');
                   setBhk('');
                   setMaxRent('');
+                  setSavedOnly(false);
                 }}
                 className="mt-3 px-4 py-2 rounded-lg bg-forest text-ivory text-xs font-semibold"
               >
