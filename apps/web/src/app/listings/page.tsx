@@ -53,9 +53,10 @@ function ListingsContent() {
     return p.toString();
   }, [city, q, bhk, maxRent]);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error, refetch, isFetching } = useQuery({
     queryKey: ['listings', queryString],
-    queryFn: () => apiFetch<{ items: ListingItem[] }>(`/listings?${queryString}`, { token: null }),
+    queryFn: ({ signal }) => apiFetch<{ items: ListingItem[] }>(`/listings?${queryString}`, { token: null, signal }),
+    retry: false,
   });
 
   const items = data?.items ?? [];
@@ -159,6 +160,12 @@ function ListingsContent() {
               {[1, 2, 3].map((i) => (
                 <div key={i} className="h-44 rounded-2xl bg-ivory-200/70 dark:bg-charcoal-800 animate-pulse" />
               ))}
+            </div>
+          ) : isError ? (
+            <div role="alert" className="p-8 rounded-2xl border border-gold/40 bg-white dark:bg-charcoal-800 space-y-3">
+              <h2 className="font-serif text-xl font-bold">Unable to load residences</h2>
+              <p className="text-sm">{error instanceof Error ? error.message : 'Please try again.'}</p>
+              <button type="button" disabled={isFetching} onClick={() => void refetch()} className="px-4 py-2 rounded-lg bg-forest text-ivory text-sm font-semibold disabled:opacity-50">Retry</button>
             </div>
           ) : items.length === 0 ? (
             <div className="p-12 rounded-2xl border border-dashed border-gold/40 text-center">
