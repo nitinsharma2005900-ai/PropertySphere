@@ -155,7 +155,7 @@ router.post('/refresh', async (req, res, next) => {
     }
 
     const stored = await prisma.refreshToken.findUnique({ where: { id: payload.tokenId } });
-    if (!stored || stored.revokedAt || stored.expiresAt < new Date()) {
+    if (!stored || stored.userId !== payload.userId || stored.revokedAt || stored.expiresAt < new Date()) {
       throw new AppError(401, 'TOKEN_REVOKED', 'Refresh token has been revoked or expired');
     }
 
@@ -165,18 +165,11 @@ router.post('/refresh', async (req, res, next) => {
     }
 
     // Rotate refresh token
-    await prisma.refreshToken.update({
-      where: { id: stored.id },
-      data: { revokedAt: new Date() },
-    });
-
     const newRaw = crypto.randomBytes(32).toString('hex');
-    const newRecord = await prisma.refreshToken.create({
-      data: {
-        userId: user.id,
-        tokenHash: hashToken(newRaw),
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      },
+    const newRecord = await prisma.$transaction(async tx => {
+      const revoked = await tx.refreshToken.updateMany({ where: { id: stored.id, userId: user.id, revokedAt: null, expiresAt: { gt: new Date() } }, data: { revokedAt: new Date() } });
+      if (revoked.count !== 1) throw new AppError(401, 'TOKEN_REVOKED', 'Refresh token has already been used');
+      return tx.refreshToken.create({ data: { userId: user.id, tokenHash: hashToken(newRaw), expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) } });
     });
 
     const accessToken = signAccessToken({
