@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Wrench } from 'lucide-react';
 import { PortalShell } from '@/components/PortalShell';
@@ -20,6 +22,7 @@ interface MaintenanceItem {
 }
 
 export default function FacilityPortalPage() {
+  const section = usePathname().split('/')[3] || 'overview';
   const queryClient = useQueryClient();
   const [msg, setMsg] = useState('');
 
@@ -27,6 +30,8 @@ export default function FacilityPortalPage() {
     queryKey: ['facility-tickets'],
     queryFn: () => apiFetch<MaintenanceItem[]>('/maintenance'),
   });
+
+  const visibleTickets = tickets.filter(t => section === 'active' ? !['RESOLVED','CLOSED'].includes(t.status) : section === 'resolved' ? ['RESOLVED','CLOSED'].includes(t.status) : true);
 
   const transition = async (id: string, status: string) => {
     try {
@@ -47,12 +52,13 @@ export default function FacilityPortalPage() {
       subtitle="Manage work orders, technician assignments, and SLA resolution across all properties."
       allowedRoles={['FACILITY_MANAGER', 'ADMIN']}
     >
+      {section === 'overview' && <div className="grid grid-cols-2 md:grid-cols-3 gap-3"><Link href="/portal/facility/work-orders" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">All work orders</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{tickets.length}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link><Link href="/portal/facility/active" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">Active tickets</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{tickets.filter(t => !['RESOLVED','CLOSED'].includes(t.status)).length}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link><Link href="/portal/facility/resolved" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">Resolved / closed</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{tickets.filter(t => ['RESOLVED','CLOSED'].includes(t.status)).length}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link></div>}
       {msg && (
         <div className="p-3 rounded-xl bg-emerald/15 border border-emerald/30 text-xs font-semibold">{msg}</div>
       )}
 
       <div className="space-y-4">
-        {tickets.map((t) => (
+        {visibleTickets.map((t) => (
           <div
             key={t.id}
             className="p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 flex flex-col md:flex-row md:items-center justify-between gap-4"
@@ -108,7 +114,7 @@ export default function FacilityPortalPage() {
             </div>
           </div>
         ))}
-        {tickets.length === 0 && <p className="text-sm text-charcoal/60">No maintenance tickets in queue.</p>}
+        {visibleTickets.length === 0 && <p className="text-sm text-charcoal/60 dark:text-ivory/70">No maintenance tickets in queue.</p>}
       </div>
     </PortalShell>
   );
