@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Shield, Users } from 'lucide-react';
 import { PortalShell } from '@/components/PortalShell';
@@ -8,6 +10,7 @@ import { apiFetch } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
 
 export default function AdminPortalPage() {
+  const section = usePathname().split('/')[3] || 'overview';
   const queryClient = useQueryClient();
   const [msg, setMsg] = useState('');
   const [actionError, setActionError] = useState('');
@@ -50,12 +53,14 @@ export default function AdminPortalPage() {
       subtitle="System-wide RBAC user directory, account governance, and immutable audit trail."
       allowedRoles={['ADMIN']}
     >
+      {section === 'overview' && <div className="grid grid-cols-2 md:grid-cols-2 gap-3"><Link href="/portal/admin/users" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">Users</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{users.length}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link><Link href="/portal/admin/audit" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">Audit events</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{logs.length}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link></div>}
       {msg && (
         <div className="p-3 rounded-xl bg-emerald/15 border border-emerald/30 text-xs font-semibold">{msg}</div>
       )}
 
       {actionError && <p role="alert" className="p-3 rounded-xl border border-red-500/30 text-red-600 dark:text-red-400">{actionError}</p>}
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className={section === 'overview' ? "grid lg:grid-cols-2 gap-6" : "grid grid-cols-1 gap-6"}>
+        {(section === 'overview' || section === 'users') && (
         <div className="p-6 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-4">
           <h2 className="font-serif text-xl font-bold flex items-center gap-2">
             <Users className="w-5 h-5 text-gold" /> User Directory
@@ -84,7 +89,9 @@ export default function AdminPortalPage() {
             ))}
           </div>
         </div>
+        )}
 
+        {(section === 'overview' || section === 'audit') && (
         <div className="p-6 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-4">
           <h2 className="font-serif text-xl font-bold flex items-center gap-2">
             <Shield className="w-5 h-5 text-gold" /> Security &amp; Lifecycle Audit Logs
@@ -106,6 +113,7 @@ export default function AdminPortalPage() {
             ))}
           </div>
         </div>
+        )}
       </div>
     </PortalShell>
   );
