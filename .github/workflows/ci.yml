@@ -52,7 +52,7 @@ jobs:
         run: |
           npx prisma generate
           npx prisma db push
-          psql "$DATABASE_URL" -f prisma/migrations/202611290001_domain_constraints/migration.sql || true
+          psql "${DATABASE_URL%%\?*}" -v ON_ERROR_STOP=1 -f prisma/migrations/202611290001_domain_constraints/migration.sql
       - name: Typecheck & build API
         working-directory: apps/api
         run: npm run lint && npm run build
