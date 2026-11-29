@@ -8,6 +8,7 @@ let redisAvailable = false;
 
 export function initQueue() {
   if (env.NODE_ENV === 'test') return;
+  if (env.QUEUE_ENABLED === 'false') { logger.warn('queue_explicitly_disabled'); return; }
   try {
     const connection = new IORedis(env.REDIS_URL, {
       maxRetriesPerRequest: null,
