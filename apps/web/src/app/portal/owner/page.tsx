@@ -1,6 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import { Building, CheckCircle2, Download, FileSignature, Plus, TrendingUp } from 'lucide-react';
@@ -51,6 +53,7 @@ interface LeaseItem {
 }
 
 export default function OwnerPortalPage() {
+  const section = usePathname().split('/')[3] || 'overview';
   const queryClient = useQueryClient();
   const [msg, setMsg] = useState('');
   const [showNewProp, setShowNewProp] = useState(false);
@@ -83,7 +86,9 @@ export default function OwnerPortalPage() {
     queryFn: () => apiFetch<LeaseItem[]>('/leases'),
   });
 
+  const propertyQuery = useQuery({ queryKey: ['owner-properties'], queryFn: () => apiFetch<{ items: Array<{id:string;name:string;city:string;locality:string;units:Array<{id:string;unitNumber:string;status:string;monthlyRentInr:string}>}> }>('/properties'), enabled: section === 'properties' });
   const refreshAll = () => {
+    queryClient.invalidateQueries({ queryKey: ['owner-properties'] });
     queryClient.invalidateQueries({ queryKey: ['owner-portfolio'] });
     queryClient.invalidateQueries({ queryKey: ['owner-applications'] });
     queryClient.invalidateQueries({ queryKey: ['owner-leases'] });
@@ -167,6 +172,7 @@ export default function OwnerPortalPage() {
       subtitle="Real-time yield analytics, property & unit registry, application approvals, and concurrency-safe lease activation."
       allowedRoles={['OWNER', 'ADMIN']}
     >
+      {section === 'properties' && <section className="p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-3"><h2 className="font-serif text-xl font-bold">Property &amp; Unit Registry</h2>{propertyQuery.isPending ? <p>Loading properties…</p> : propertyQuery.isError ? <p role="alert">Unable to load properties. <button className="underline" onClick={() => void propertyQuery.refetch()}>Retry</button></p> : propertyQuery.data?.items.length ? propertyQuery.data.items.map(p => <article key={p.id} className="p-4 rounded-xl border border-gold/25"><h3 className="font-semibold">{p.name}</h3><p className="text-xs text-charcoal/60 dark:text-ivory/70">{p.locality}, {p.city}</p>{p.units.map(u => <div key={u.id} className="flex flex-wrap justify-between gap-2 pt-3 text-sm"><span>Unit {u.unitNumber} · {u.status}</span><span>{formatINR(u.monthlyRentInr)}/mo</span></div>)}</article>) : <p>No properties yet. Use Add Property to get started.</p>}</section>}
       {msg && (
         <div className="p-3 rounded-xl bg-forest/10 border border-forest/30 text-forest dark:text-gold text-xs font-semibold">
           {msg}
@@ -174,6 +180,7 @@ export default function OwnerPortalPage() {
       )}
 
       {/* Bento KPIs */}
+        {(section === 'overview' || section === 'properties' || section === 'finance') && (
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25">
           <p className="text-xs text-charcoal/60 dark:text-ivory/60">Portfolio Valuation</p>
@@ -226,7 +233,9 @@ export default function OwnerPortalPage() {
           </div>
         </div>
       </div>
+        )}
 
+      {(section === 'overview' || section === 'properties') && (<>
       {showNewProp && (
         <form
           onSubmit={handleCreateProperty}
@@ -273,8 +282,10 @@ export default function OwnerPortalPage() {
           </button>
         </form>
       )}
+      </>)}
 
       {/* Financial Chart */}
+        {(section === 'overview' || section === 'finance') && (
       <div className="p-6 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25">
         <h2 className="font-serif text-xl font-bold mb-4">Financial Performance (INR)</h2>
         <div className="h-60">
@@ -288,9 +299,11 @@ export default function OwnerPortalPage() {
           </ResponsiveContainer>
         </div>
       </div>
+        )}
 
       {/* Applications & Leases */}
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div className={section === 'overview' ? "grid lg:grid-cols-2 gap-6" : "grid grid-cols-1 gap-6"}>
+        {(section === 'overview' || section === 'applications') && (
         <div className="p-6 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-4">
           <h2 className="font-serif text-xl font-bold flex items-center gap-2">
             <Building className="w-5 h-5 text-gold" /> Rental Applications
@@ -334,9 +347,11 @@ export default function OwnerPortalPage() {
               </div>
             </div>
           ))}
-          {applications.length === 0 && <p className="text-xs text-charcoal/60">No applications yet.</p>}
+          {applications.length === 0 && <p className="text-xs text-charcoal/60 dark:text-ivory/70">No applications yet.</p>}
         </div>
+        )}
 
+        {(section === 'overview' || section === 'leases') && (
         <div className="p-6 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-4">
           <h2 className="font-serif text-xl font-bold flex items-center gap-2">
             <FileSignature className="w-5 h-5 text-gold" /> Leases &amp; Activation
@@ -377,6 +392,7 @@ export default function OwnerPortalPage() {
             </div>
           ))}
         </div>
+        )}
       </div>
     </PortalShell>
   );
