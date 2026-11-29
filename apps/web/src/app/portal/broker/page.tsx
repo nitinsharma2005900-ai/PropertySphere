@@ -1,12 +1,15 @@
 'use client';
 
 import React, { useState } from 'react';
+import { usePathname } from 'next/navigation';
+import Link from 'next/link';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Calendar, Kanban, MessageSquare, FileText } from 'lucide-react';
 import { PortalShell } from '@/components/PortalShell';
 import { apiFetch, formatINR } from '@/lib/api';
 
 export default function BrokerPortalPage() {
+  const section = usePathname().split('/')[3] || 'overview';
   const queryClient = useQueryClient();
   const [feedback, setFeedback] = useState('');
 
@@ -26,15 +29,15 @@ export default function BrokerPortalPage() {
   });
 
   const advanceInquiry = async (id: string, status: string) => {
-    await apiFetch(`/lifecycle/inquiries/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
+    try { await apiFetch(`/lifecycle/inquiries/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
     setFeedback(`Inquiry moved to ${status}`);
-    queryClient.invalidateQueries({ queryKey: ['broker-inquiries'] });
+    queryClient.invalidateQueries({ queryKey: ['broker-inquiries'] }); } catch (error) { setFeedback(error instanceof Error ? error.message : 'Unable to update inquiry'); }
   };
 
   const advanceVisit = async (id: string, status: string) => {
-    await apiFetch(`/lifecycle/visits/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
+    try { await apiFetch(`/lifecycle/visits/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
     setFeedback(`Site visit marked ${status}`);
-    queryClient.invalidateQueries({ queryKey: ['broker-visits'] });
+    queryClient.invalidateQueries({ queryKey: ['broker-visits'] }); } catch (error) { setFeedback(error instanceof Error ? error.message : 'Unable to update visit'); }
   };
 
   return (
@@ -43,12 +46,14 @@ export default function BrokerPortalPage() {
       subtitle="Kanban deal flow across Inquiries, Site Visits, and Tenant Applications."
       allowedRoles={['BROKER', 'ADMIN']}
     >
+      {section === 'overview' && <div className="grid grid-cols-2 md:grid-cols-3 gap-3"><Link href="/portal/broker/inquiries" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">Inquiries</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{inquiries.length}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link><Link href="/portal/broker/visits" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">Site visits</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{visits.length}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link><Link href="/portal/broker/applications" className="block p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 hover:border-gold transition-colors"><p className="text-xs text-charcoal/70 dark:text-ivory/70">Applications</p><p className="mt-2 text-2xl font-serif font-bold text-forest dark:text-gold">{applications.length}</p><span className="text-xs text-emerald dark:text-gold">View details →</span></Link></div>}
       {feedback && (
         <div className="p-3 rounded-xl bg-emerald/15 border border-emerald/30 text-xs font-semibold">{feedback}</div>
       )}
 
       {/* 3-Column CRM Kanban */}
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className={section === 'overview' ? "grid lg:grid-cols-3 gap-6" : "grid grid-cols-1 gap-6"}>
+        {(section === 'overview' || section === 'inquiries') && (
         <div className="p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-3">
           <div className="flex items-center justify-between border-b border-gold/20 pb-2">
             <h2 className="font-serif text-lg font-bold flex items-center gap-2">
@@ -77,7 +82,9 @@ export default function BrokerPortalPage() {
             </div>
           ))}
         </div>
+        )}
 
+        {(section === 'overview' || section === 'visits') && (
         <div className="p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-3">
           <div className="flex items-center justify-between border-b border-gold/20 pb-2">
             <h2 className="font-serif text-lg font-bold flex items-center gap-2">
@@ -110,7 +117,9 @@ export default function BrokerPortalPage() {
             </div>
           ))}
         </div>
+        )}
 
+        {(section === 'overview' || section === 'applications') && (
         <div className="p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-3">
           <div className="flex items-center justify-between border-b border-gold/20 pb-2">
             <h2 className="font-serif text-lg font-bold flex items-center gap-2">
@@ -133,6 +142,7 @@ export default function BrokerPortalPage() {
             </div>
           ))}
         </div>
+        )}
       </div>
     </PortalShell>
   );
