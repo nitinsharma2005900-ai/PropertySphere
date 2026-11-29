@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { Calendar, CheckCircle2, FileText, MapPin, MessageSquare, Shield } from 'lucide-react';
 import { apiFetch, formatINR } from '@/lib/api';
@@ -128,6 +129,7 @@ export default function ListingDetailPage() {
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div className="flex flex-wrap items-center justify-between gap-3 text-sm"><Link href="/listings" className="font-semibold text-forest dark:text-gold hover:underline">← All residences</Link><span className="text-xs text-charcoal/70 dark:text-ivory/70">Demo property · Illustrative photos</span></div>
       <div className="grid md:grid-cols-2 gap-4">
         <img
           src={
@@ -182,6 +184,7 @@ export default function ListingDetailPage() {
             </div>
           </div>
 
+          <section className="p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25 space-y-4"><h2 className="font-serif text-xl font-bold">Property overview</h2><p className="text-sm leading-relaxed">{listing.summary}</p><dl className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">{[['Bathrooms',listing.unit.bathrooms],['Floor',listing.unit.floor],['Furnishing',listing.unit.furnishing],['Available from',new Date(listing.availableFrom).toLocaleDateString('en-IN',{dateStyle:'medium',timeZone:'UTC'})],['Unit',listing.unit.unitNumber],['State',listing.unit.property.state]].map(([label,value])=><div key={label}><dt className="text-xs text-charcoal/60 dark:text-ivory/70">{label}</dt><dd className="font-semibold mt-1">{value}</dd></div>)}</dl><a href={'https://www.openstreetmap.org/search?query='+encodeURIComponent(listing.unit.property.locality+', '+listing.unit.property.city+', India')} target="_blank" rel="noreferrer" className="inline-flex text-sm font-semibold text-forest dark:text-gold hover:underline">Explore locality on OpenStreetMap ↗</a></section><section className="p-5 rounded-2xl bg-white dark:bg-charcoal-800 border border-gold/25"><h2 className="font-serif text-xl font-bold">Estimated move-in budget</h2><p className="text-xs mt-2 text-charcoal/70 dark:text-ivory/70">First month rent plus stated deposit, excluding utilities and other charges.</p><div className="mt-4 flex justify-between gap-4 text-sm"><span>Rent + deposit</span><strong className="text-xl text-forest dark:text-gold">{formatINR(Number(listing.askingRentInr)+Number(listing.depositInr))}</strong></div></section>
           <div>
             <h2 className="font-serif text-xl font-bold mb-3">Amenities &amp; Specifications</h2>
             <div className="flex flex-wrap gap-2">
