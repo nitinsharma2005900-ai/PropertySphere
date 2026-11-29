@@ -1,0 +1,30 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg-primary: #FAF7F0;
+  --text-primary: #18181B;
+}
+
+.dark {
+  --bg-primary: #0F1412;
+  --text-primary: #FAF7F0;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-feature-settings: "rlig" 1, "calt" 1;
+}
+
+.glass-ivory {
+  background: rgba(250, 247, 240, 0.78);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(197, 160, 89, 0.28);
+}
+
+.dark .glass-ivory {
+  background: rgba(24, 24, 27, 0.78);
+  border: 1px solid rgba(197, 160, 89, 0.22);
+}
