@@ -6,6 +6,12 @@ import { usePathname } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
+  LayoutDashboard,
+  FileText,
+  Calendar,
+  Wallet,
+  ClipboardList,
+  Search,
   Building2,
   Check,
   ChevronLeft,
@@ -36,6 +42,93 @@ const PORTAL_NAV = [
   { href: '/portal/facility', label: 'Facility Ops', role: 'FACILITY_MANAGER' as UserRole, icon: Wrench },
   { href: '/portal/admin', label: 'Admin Console', role: 'ADMIN' as UserRole, icon: Users },
 ];
+
+const MODULES: Record<string, Array<[string, string]>> = {
+  "owner": [
+    [
+      "properties",
+      "Properties & Units"
+    ],
+    [
+      "applications",
+      "Applications"
+    ],
+    [
+      "leases",
+      "Leases"
+    ],
+    [
+      "finance",
+      "Finance & Analytics"
+    ]
+  ],
+  "broker": [
+    [
+      "inquiries",
+      "Inquiries"
+    ],
+    [
+      "visits",
+      "Site Visits"
+    ],
+    [
+      "applications",
+      "Applications"
+    ]
+  ],
+  "prospect": [
+    [
+      "applications",
+      "My Applications"
+    ],
+    [
+      "visits",
+      "Site Visits"
+    ]
+  ],
+  "tenant": [
+    [
+      "lease",
+      "My Lease"
+    ],
+    [
+      "rent",
+      "Rent & Payments"
+    ],
+    [
+      "maintenance",
+      "Maintenance"
+    ],
+    [
+      "receipts",
+      "Receipts & Documents"
+    ]
+  ],
+  "facility": [
+    [
+      "work-orders",
+      "All Work Orders"
+    ],
+    [
+      "active",
+      "Active Tickets"
+    ],
+    [
+      "resolved",
+      "Resolved Tickets"
+    ]
+  ],
+  "admin": [
+    [
+      "users",
+      "User Management"
+    ],
+    [
+      "audit",
+      "Audit Logs"
+    ]
+  ]
+};
 
 export function PortalShell({
   title,
@@ -102,13 +195,18 @@ export function PortalShell({
   }
 
   const unread = notifications.filter((n) => !n.isRead);
+  const currentRole = pathname.split('/')[2];
+  const currentSection = pathname.split('/')[3];
+  const currentPortal = PORTAL_NAV.find(item => item.href === '/portal/' + currentRole);
+  const modules = currentPortal && (user.role === 'ADMIN' || currentPortal.role === user.role || (user.role === 'PROSPECTIVE_TENANT' && currentRole === 'tenant') || (user.role === 'ACTIVE_TENANT' && currentRole === 'prospect')) ? MODULES[currentRole] ?? [] : [];
+  const sectionTitle = modules.find(([slug]) => slug === currentSection)?.[1];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row gap-6">
       <aside
         className={`${
           collapsed ? 'lg:w-16' : 'lg:w-60'
-        } shrink-0 transition-all duration-200 rounded-2xl bg-forest text-ivory p-3.5 flex flex-col justify-between h-fit lg:sticky lg:top-20`}
+        } shrink-0 transition-all duration-200 rounded-2xl bg-forest text-ivory p-3.5 flex flex-col justify-between h-fit lg:sticky lg:top-20 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto`}
       >
         <div className="space-y-1.5">
           <div className="flex items-center justify-between px-2 pb-2 border-b border-gold/20">
@@ -121,22 +219,32 @@ export function PortalShell({
               {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
             </button>
           </div>
-          {PORTAL_NAV.filter((n) => user.role === 'ADMIN' || n.role === user.role).map((item) => {
-            const Icon = item.icon;
+          {PORTAL_NAV.filter((n) => n.href === '/portal/' + currentRole && (user.role === 'ADMIN' || n.role === user.role || modules.length > 0)).map((item) => {
+            const Icon = LayoutDashboard;
             const active = pathname === item.href;
             return (
               <Link
                 key={item.href}
                 href={item.href}
+                aria-current={active ? 'page' : undefined}
+                title="Overview"
                 className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors ${
                   active ? 'bg-gold text-charcoal' : 'text-ivory/85 hover:bg-white/10'
                 }`}
               >
                 <Icon className="w-4 h-4 shrink-0" />
-                {!collapsed && <span>{item.label}</span>}
+                {!collapsed && <span>Overview</span>}
               </Link>
             );
           })}
+          {modules.map(([slug, label]) => {
+            const href = '/portal/' + currentRole + '/' + slug;
+            const active = pathname === href;
+            const Icon = slug === 'visits' ? Calendar : slug === 'rent' || slug === 'finance' ? Wallet : slug === 'properties' ? Building2 : slug === 'maintenance' || slug === 'work-orders' || slug === 'active' || slug === 'resolved' ? Wrench : slug === 'users' ? Users : slug === 'audit' ? ShieldAlert : slug === 'applications' || slug === 'inquiries' ? ClipboardList : FileText;
+            return <Link key={href} href={href} title={label} aria-current={active ? 'page' : undefined} className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors ${active ? 'bg-gold text-charcoal' : 'text-ivory/85 hover:bg-white/10'}`}><Icon className="w-4 h-4 shrink-0" />{!collapsed && <span>{label}</span>}</Link>;
+          })}
+          {currentRole === 'prospect' && <Link href="/listings" title="Explore properties" className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-ivory/85 hover:bg-white/10"><Search className="w-4 h-4 shrink-0" />{!collapsed && <span>Explore Properties</span>}</Link>}
+          {user.role === 'ADMIN' && !collapsed && <div className="pt-3 mt-3 border-t border-gold/20"><p className="px-3 text-[10px] uppercase tracking-wider text-gold mb-2">Role portals</p>{PORTAL_NAV.filter(item => item.href !== '/portal/' + currentRole).map(item => <Link key={item.href} href={item.href} className="block px-3 py-2 text-xs rounded-lg hover:bg-white/10">{item.label}</Link>)}</div>}
         </div>
 
         {!collapsed && (
@@ -168,7 +276,7 @@ export function PortalShell({
 
       <div className="flex-1 min-w-0 space-y-6">
         <div className="pb-4 border-b border-gold/20">
-          <h1 className="font-serif text-3xl font-bold text-forest dark:text-ivory">{title}</h1>
+          <h1 className="font-serif text-3xl font-bold text-forest dark:text-ivory">{sectionTitle ?? title}</h1>
           <p className="text-sm text-charcoal/70 dark:text-ivory/70 mt-1">{subtitle}</p>
         </div>
         {children}
