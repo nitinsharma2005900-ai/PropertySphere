@@ -48,7 +48,7 @@ export default function HomePage() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const params = new URLSearchParams();
-    if (cityQuery.trim()) params.set('city', cityQuery.trim());
+    if (cityQuery.trim()) params.set('q', cityQuery.trim());
     router.push(`/listings?${params.toString()}`);
   };
 
@@ -72,16 +72,14 @@ export default function HomePage() {
           >
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-gold/20 border border-gold/40 text-gold-light text-xs font-semibold tracking-wider uppercase">
               <Sparkles className="w-3.5 h-3.5" />
-              India Luxury Residential & Portfolio OS
+              India · Rental marketplace demo
             </div>
             <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl font-bold leading-tight">
-              Architectural Living,{' '}
-              <span className="text-gold">Orchestrated</span> End-to-End.
+              Find a place{' '}
+              <span className="text-gold">to call home.</span>
             </h1>
             <p className="text-ivory/85 text-lg max-w-2xl leading-relaxed">
-              From geospatial discovery and site walkthroughs to concurrency-safe lease activation,
-              automated INR rent schedules, and facility operations — built for owners, brokers,
-              tenants, and facility teams.
+              Explore thoughtfully presented homes, compare rental costs, schedule a visit and manage your rental journey in one place. All listings are illustrative assessment data.
             </p>
 
             {/* Interactive Search Bar */}
@@ -95,7 +93,7 @@ export default function HomePage() {
                   type="text"
                   value={cityQuery}
                   onChange={(e) => setCityQuery(e.target.value)}
-                  placeholder="Search Mumbai, Bengaluru, Pune, Hyderabad..."
+                  placeholder="Search property or locality..."
                   className="w-full py-2.5 bg-transparent text-sm focus:outline-none"
                 />
               </div>
@@ -118,28 +116,28 @@ export default function HomePage() {
           >
             <div className="p-5 rounded-2xl bg-charcoal/70 border border-gold/30 backdrop-blur-md">
               <ShieldCheck className="w-6 h-6 text-gold mb-3" />
-              <p className="text-2xl font-serif font-bold text-ivory">Zero Overlap</p>
+              <p className="text-2xl font-serif font-bold text-ivory">Clear rental terms</p>
               <p className="text-xs text-ivory/75 mt-1">
-                PostgreSQL <code className="text-gold">btree_gist</code> exclusion constraints guard every active lease.
+                See monthly rent, security deposit and availability before applying.
               </p>
             </div>
             <div className="p-5 rounded-2xl bg-charcoal/70 border border-gold/30 backdrop-blur-md">
               <TrendingUp className="w-6 h-6 text-emerald-500 mb-3" />
-              <p className="text-2xl font-serif font-bold text-ivory">Live Yield</p>
+              <p className="text-2xl font-serif font-bold text-ivory">Portfolio insights</p>
               <p className="text-xs text-ivory/75 mt-1">
-                Python FastAPI engine computes occupancy, net yield, arrears & valuation.
+                Owners can review occupancy, collections and rental performance.
               </p>
             </div>
             <div className="p-5 rounded-2xl bg-charcoal/70 border border-gold/30 backdrop-blur-md">
               <FileCheck2 className="w-6 h-6 text-gold mb-3" />
-              <p className="text-2xl font-serif font-bold text-ivory">8-Stage Flow</p>
+              <p className="text-2xl font-serif font-bold text-ivory">Visit to lease</p>
               <p className="text-xs text-ivory/75 mt-1">
                 Inquiry → Visit → Application → Approval → E-Sign → Lease → Rent → Renewal.
               </p>
             </div>
             <div className="p-5 rounded-2xl bg-charcoal/70 border border-gold/30 backdrop-blur-md">
               <Wrench className="w-6 h-6 text-emerald-500 mb-3" />
-              <p className="text-2xl font-serif font-bold text-ivory">6 Role Portals</p>
+              <p className="text-2xl font-serif font-bold text-ivory">Dedicated portals</p>
               <p className="text-xs text-ivory/75 mt-1">
                 Owner, Broker, Prospect, Active Tenant, Facility Manager & Admin.
               </p>
@@ -219,11 +217,13 @@ export default function HomePage() {
         </div>
       </section>
 
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12"><p className="text-xs uppercase tracking-widest text-emerald font-semibold">Explore by destination</p><h2 className="font-serif text-3xl font-bold mt-2 mb-6">Find homes in your city</h2><div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">{['Indore','Mumbai','Bengaluru','Pune','Hyderabad','Bhopal','New Delhi','Jaipur','Ahmedabad','Chennai','Kolkata'].map(city=><Link key={city} href={'/listings?city='+encodeURIComponent(city)} className="group p-5 rounded-2xl border border-gold/25 bg-white dark:bg-charcoal-800 hover:border-gold transition-colors"><MapPin className="w-5 h-5 text-gold mb-3"/><h3 className="font-serif text-xl font-bold">{city}</h3><p className="text-sm mt-2 text-forest dark:text-gold">Explore demo rentals →</p></Link>)}</div></section>
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid md:grid-cols-2 gap-6"><article className="p-8 rounded-3xl bg-forest text-ivory"><h2 className="font-serif text-2xl font-bold">For property owners</h2><p className="my-4 text-ivory/80">Organize your portfolio, review applications and manage leases, rent and maintenance.</p><Link href="/auth/register" className="inline-block px-5 py-3 rounded-xl bg-gold text-charcoal font-semibold">Create an account</Link></article><article className="p-8 rounded-3xl bg-white dark:bg-charcoal-800 border border-gold/25"><h2 className="font-serif text-2xl font-bold">Plan your move</h2><p className="my-4">Understand deposits, budget for monthly rent and prepare for a property visit.</p><Link href="/guides" className="inline-block px-5 py-3 rounded-xl bg-forest text-ivory font-semibold">Read rental guides</Link></article></section>
       {/* Lifecycle Strip */}
       <section className="bg-ivory-100 dark:bg-charcoal-800/60 border-y border-gold/20 py-14 px-4 sm:px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <h2 className="font-serif text-2xl font-bold text-center text-forest dark:text-ivory mb-8">
-            Enforced Rental Lifecycle State Machine
+            Your rental journey, step by step
           </h2>
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
             {[
