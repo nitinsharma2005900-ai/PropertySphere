@@ -1,11 +1,16 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('PropertySphere E2E User Journeys', () => {
-  test('landing page renders luxury branding and interactive search', async ({ page }) => {
+  test('landing page renders marketplace branding and routes property search', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByText('PropertySphere', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Architectural Living,')).toBeVisible();
-    await expect(page.getByPlaceholder('Search Mumbai, Bengaluru, Pune, Hyderabad...')).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'Find a place to call home.' })).toBeVisible();
+    const search = page.getByPlaceholder('Search property or locality...');
+    await expect(search).toBeVisible();
+    await search.fill('Indore');
+    await page.getByRole('button', { name: 'Explore Listings' }).click();
+    await expect(page).toHaveURL(/\/listings\?q=Indore/);
+    await expect(page.getByPlaceholder('Search locality or residence...')).toHaveValue('Indore');
   });
 
   test('listings explorer loads filters and map container', async ({ page }) => {
