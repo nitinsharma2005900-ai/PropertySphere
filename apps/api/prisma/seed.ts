@@ -18,6 +18,8 @@ async function main() {
   const hashes = await Promise.all(roles.map((role, index) => bcrypt.hash(privateSeed ? rolePasswords[index] : (rolePasswords[index] || 'PropertySphere-local-demo-only!'), 10)));
   const [ownerHash, brokerHash, prospectHash, tenantHash, facilityHash, adminHash] = hashes;
 
+  if (privateSeed && await prisma.property.count() > 0) { console.log('Synthetic dataset already initialized.'); return; }
+
   // 1. Users (6 roles) - Synthetic accounts only
   const owner = await prisma.user.upsert({
     where: { email: 'arjun.mehta@propertysphere.example' },
