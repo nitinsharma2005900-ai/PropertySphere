@@ -6,15 +6,25 @@ const prisma = new PrismaClient();
 async function main() {
   console.log('Seeding PropertySphere synthetic India dataset...');
 
-  const passwordHash = await bcrypt.hash('PropertySphere@2026', 10);
+  const dbUrl = process.env.DATABASE_URL;
+  const isLocal = dbUrl ? ['localhost', '127.0.0.1', 'postgres', '[::1]'].includes(new URL(dbUrl).hostname) : false;
+  const privateSeed = !isLocal || process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'staging';
+  const roles = ['OWNER', 'BROKER', 'PROSPECTIVE_TENANT', 'ACTIVE_TENANT', 'FACILITY_MANAGER', 'ADMIN'] as const;
+  if (privateSeed && process.env.ALLOW_SYNTHETIC_SEED !== 'true') throw new Error('Remote synthetic seeding requires explicit ALLOW_SYNTHETIC_SEED=true');
+  const rolePasswords = roles.map(role => process.env[`SEED_${role}_PASSWORD`] || '');
+  if (privateSeed && (rolePasswords.some(p => p.length < 16) || new Set(rolePasswords).size !== roles.length)) {
+    throw new Error('Set six distinct private SEED_<ROLE>_PASSWORD values, each at least 16 characters');
+  }
+  const hashes = await Promise.all(roles.map((role, index) => bcrypt.hash(privateSeed ? rolePasswords[index] : (rolePasswords[index] || 'PropertySphere-local-demo-only!'), 10)));
+  const [ownerHash, brokerHash, prospectHash, tenantHash, facilityHash, adminHash] = hashes;
 
   // 1. Users (6 roles) - Synthetic accounts only
   const owner = await prisma.user.upsert({
     where: { email: 'arjun.mehta@propertysphere.example' },
-    update: {},
+    update: privateSeed ? { passwordHash: ownerHash } : {},
     create: {
       email: 'arjun.mehta@propertysphere.example',
-      passwordHash,
+      passwordHash: ownerHash,
       fullName: 'Arjun Mehta',
       phone: '+91 98201 11223',
       role: UserRole.OWNER,
@@ -23,10 +33,10 @@ async function main() {
 
   const broker = await prisma.user.upsert({
     where: { email: 'kavya.nair@propertysphere.example' },
-    update: {},
+    update: privateSeed ? { passwordHash: brokerHash } : {},
     create: {
       email: 'kavya.nair@propertysphere.example',
-      passwordHash,
+      passwordHash: brokerHash,
       fullName: 'Kavya Nair',
       phone: '+91 98450 33445',
       role: UserRole.BROKER,
@@ -35,10 +45,10 @@ async function main() {
 
   const prospect = await prisma.user.upsert({
     where: { email: 'rohan.kapoor@propertysphere.example' },
-    update: {},
+    update: privateSeed ? { passwordHash: prospectHash } : {},
     create: {
       email: 'rohan.kapoor@propertysphere.example',
-      passwordHash,
+      passwordHash: prospectHash,
       fullName: 'Rohan Kapoor',
       phone: '+91 99102 55667',
       role: UserRole.PROSPECTIVE_TENANT,
@@ -47,10 +57,10 @@ async function main() {
 
   const activeTenant = await prisma.user.upsert({
     where: { email: 'ananya.sharma@propertysphere.example' },
-    update: {},
+    update: privateSeed ? { passwordHash: tenantHash } : {},
     create: {
       email: 'ananya.sharma@propertysphere.example',
-      passwordHash,
+      passwordHash: tenantHash,
       fullName: 'Ananya Sharma',
       phone: '+91 98112 77889',
       role: UserRole.ACTIVE_TENANT,
@@ -59,10 +69,10 @@ async function main() {
 
   const facilityManager = await prisma.user.upsert({
     where: { email: 'vikram.desai@propertysphere.example' },
-    update: {},
+    update: privateSeed ? { passwordHash: facilityHash } : {},
     create: {
       email: 'vikram.desai@propertysphere.example',
-      passwordHash,
+      passwordHash: facilityHash,
       fullName: 'Vikram Desai',
       phone: '+91 97654 22334',
       role: UserRole.FACILITY_MANAGER,
@@ -71,10 +81,10 @@ async function main() {
 
   const admin = await prisma.user.upsert({
     where: { email: 'admin@propertysphere.example' },
-    update: {},
+    update: privateSeed ? { passwordHash: adminHash } : {},
     create: {
       email: 'admin@propertysphere.example',
-      passwordHash,
+      passwordHash: adminHash,
       fullName: 'Siddharth Rao',
       phone: '+91 98000 00001',
       role: UserRole.ADMIN,
