@@ -46,7 +46,7 @@ export function Navbar() {
           </div>
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6 text-sm font-medium">
+        <nav className="hidden lg:flex items-center gap-4 text-sm font-medium">
           <Link
             href="/listings"
             className={`flex items-center gap-1.5 transition-colors ${
@@ -58,6 +58,7 @@ export function Navbar() {
             <Search className="w-4 h-4" />
             Explore Residences
           </Link>
+          {!user && <><Link href="/about" className="hover:underline">About</Link><Link href="/guides" className="hover:underline">Rental Guides</Link><Link href="/help" className="hover:underline">Help</Link></>}
           {user && (
             <Link
               href={getPortalPathForRole(user.role)}
@@ -73,7 +74,7 @@ export function Navbar() {
           )}
         </nav>
 
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden lg:flex items-center gap-3">
           <button
             onClick={toggleTheme}
             aria-label="Toggle color theme"
@@ -118,7 +119,7 @@ export function Navbar() {
         </div>
 
         <button
-          className="md:hidden p-2 rounded-lg border border-gold/30"
+          className="lg:hidden p-2 rounded-lg border border-gold/30"
           onClick={() => setMobileOpen(!mobileOpen)}
           aria-label="Toggle navigation menu"
         >
@@ -127,11 +128,12 @@ export function Navbar() {
       </div>
 
       {mobileOpen && (
-        <div className="md:hidden px-4 pb-4 pt-2 space-y-2 border-t border-gold/20 bg-ivory dark:bg-charcoal">
+        <div className="lg:hidden px-4 pb-4 pt-2 space-y-2 border-t border-gold/20 bg-ivory dark:bg-charcoal">
           <button type="button" onClick={toggleTheme} aria-label="Toggle color theme" aria-pressed={dark} className="flex items-center gap-2 py-2 text-sm font-medium">{dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}{dark ? "Light mode" : "Dark mode"}</button>
           <Link href="/listings" onClick={() => setMobileOpen(false)} className="block py-2 text-sm font-medium">
             Explore Residences
           </Link>
+          {!user && <><Link href="/about" onClick={()=>setMobileOpen(false)} className="block py-2 text-sm">About</Link><Link href="/guides" onClick={()=>setMobileOpen(false)} className="block py-2 text-sm">Rental Guides</Link><Link href="/help" onClick={()=>setMobileOpen(false)} className="block py-2 text-sm">Help</Link></>}
           {user ? (
             <>
               <Link
