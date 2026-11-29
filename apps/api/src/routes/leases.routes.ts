@@ -2,13 +2,18 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { ApplicationStatus, DepositStatus, LeaseStatus, Prisma, RentStatus, UnitStatus, UserRole } from '@prisma/client';
 import { prisma } from '../config/prisma';
-import { requireAuth, requireRole } from '../middleware/auth';
+import { requireAuth, requireRole, type AuthUser } from '../middleware/auth';
 import { AppError } from '../middleware/errorHandler';
 import { canTransitionLease, recordAuditLog } from '../utils/stateMachine';
 import { createSandboxEsignEnvelope } from '../services/esign.service';
 import { buildLeaseAgreementPdf } from '../services/pdf.service';
 
 const router = Router();
+
+function requireLeaseManager(user: AuthUser, ownerId: string, brokerId: string | null) {
+  if (user.role === UserRole.ADMIN || (user.role === UserRole.OWNER && ownerId === user.userId) || (user.role === UserRole.BROKER && brokerId === user.userId)) return;
+  throw new AppError(403, 'FORBIDDEN', 'You are not authorized to manage this lease');
+}
 
 function generateRentSchedulesData(leaseId: string, startDate: Date, endDate: Date, monthlyRentInr: number, dueDay: number) {
   const schedules: Array<{
@@ -42,6 +47,7 @@ function generateRentSchedulesData(leaseId: string, startDate: Date, endDate: Da
 router.get('/', requireAuth, async (req, res, next) => {
   try {
     const role = req.user!.role;
+    if (role === UserRole.FACILITY_MANAGER) throw new AppError(403, 'FORBIDDEN', 'Facility managers access assigned maintenance records, not the lease directory');
     const where: Prisma.LeaseWhereInput =
       role === UserRole.ACTIVE_TENANT || role === UserRole.PROSPECTIVE_TENANT
         ? { tenantId: req.user!.userId }
@@ -92,6 +98,7 @@ router.post('/from-application', requireAuth, requireRole(UserRole.OWNER, UserRo
       include: { unit: { include: { property: true } }, lease: true },
     });
     if (!app) throw new AppError(404, 'NOT_FOUND', 'Application not found');
+    requireLeaseManager(req.user!, app.unit.property.ownerId, app.brokerId);
     if (app.status !== ApplicationStatus.APPROVED && app.status !== ApplicationStatus.CONTRACT_PENDING) {
       throw new AppError(400, 'APPLICATION_NOT_APPROVED', 'Cannot create a lease before application is APPROVED');
     }
@@ -148,6 +155,7 @@ router.post('/:id/send-esign', requireAuth, requireRole(UserRole.OWNER, UserRole
       include: { tenant: true },
     });
     if (!lease) throw new AppError(404, 'NOT_FOUND', 'Lease not found');
+    requireLeaseManager(req.user!, lease.ownerId, lease.brokerId);
     if (!canTransitionLease(lease.status, LeaseStatus.PENDING_SIGNATURE)) {
       throw new AppError(400, 'INVALID_STATE_TRANSITION', `Cannot send e-sign from ${lease.status}`);
     }
@@ -224,9 +232,7 @@ router.post('/:id/activate', requireAuth, requireRole(UserRole.OWNER, UserRole.B
     });
     if (!lease) throw new AppError(404, 'NOT_FOUND', 'Lease not found');
 
-    if (req.user!.role === UserRole.OWNER && lease.ownerId !== req.user!.userId) {
-      throw new AppError(403, 'FORBIDDEN', 'You do not own this lease');
-    }
+    requireLeaseManager(req.user!, lease.ownerId, lease.brokerId);
     if (!canTransitionLease(lease.status, LeaseStatus.ACTIVE)) {
       throw new AppError(400, 'INVALID_STATE_TRANSITION', `Cannot activate lease from ${lease.status}`);
     }
@@ -325,6 +331,7 @@ router.post('/:id/renew', requireAuth, requireRole(UserRole.OWNER, UserRole.BROK
 
     const lease = await prisma.lease.findUnique({ where: { id: String(req.params.id) } });
     if (!lease) throw new AppError(404, 'NOT_FOUND', 'Lease not found');
+    requireLeaseManager(req.user!, lease.ownerId, lease.brokerId);
     if (lease.status !== LeaseStatus.ACTIVE) {
       throw new AppError(400, 'INVALID_STATE', 'Only ACTIVE leases can be renewed');
     }
@@ -384,9 +391,7 @@ router.post('/:id/terminate', requireAuth, requireRole(UserRole.OWNER, UserRole.
       include: { deposit: true },
     });
     if (!lease) throw new AppError(404, 'NOT_FOUND', 'Lease not found');
-    if (req.user!.role === UserRole.OWNER && lease.ownerId !== req.user!.userId) {
-      throw new AppError(403, 'FORBIDDEN', 'You do not own this lease');
-    }
+    requireLeaseManager(req.user!, lease.ownerId, lease.brokerId);
     if (!canTransitionLease(lease.status, LeaseStatus.TERMINATED)) {
       throw new AppError(400, 'INVALID_STATE_TRANSITION', `Cannot terminate lease from ${lease.status}`);
     }
