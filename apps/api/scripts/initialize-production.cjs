@@ -34,6 +34,7 @@ async function main() {
     }
     run(['tsx', 'prisma/seed.ts']);
   }
+  execFileSync(process.execPath, ['scripts/expand-demo-catalog.cjs'], { env, stdio: 'inherit' });
   console.log('Production database initialization completed.');
 }
 main().catch(error => { console.error('Database initialization failed:', error.message); process.exitCode = 1; });
