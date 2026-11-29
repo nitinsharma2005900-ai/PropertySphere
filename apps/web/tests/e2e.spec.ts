@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('PropertySphere E2E User Journeys', () => {
   test('landing page renders luxury branding and interactive search', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByText('PropertySphere')).toBeVisible();
+    await expect(page.getByText('PropertySphere', { exact: true }).first()).toBeVisible();
     await expect(page.getByText('Architectural Living,')).toBeVisible();
     await expect(page.getByPlaceholder('Search Mumbai, Bengaluru, Pune, Hyderabad...')).toBeVisible();
   });
@@ -24,6 +24,13 @@ test.describe('PropertySphere E2E User Journeys', () => {
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 20, 18)');
     await page.reload();
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 20, 18)');
+  });
+
+  test('unconfigured property service shows retryable error, not endless skeletons', async ({ page }) => {
+    test.skip(process.env.E2E_EXPECT_UNCONFIGURED !== '1', 'Only for intentionally unconfigured smoke-test build');
+    await page.goto('/listings');
+    await expect(page.getByRole('alert').filter({ hasText: 'Unable to load residences' })).toBeVisible({ timeout: 18000 });
+    await expect(page.getByRole('button', { name: 'Retry', exact: true })).toBeEnabled();
   });
 
   test('login page renders without exposing admin quick-login credentials', async ({ page }) => {
