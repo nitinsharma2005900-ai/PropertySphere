@@ -24,6 +24,7 @@ jobs:
         with:
           node-version: 22
       - run: npm install
+      - run: npx prisma generate --schema=apps/api/prisma/schema.prisma
       - run: npm run build --workspace=apps/api && npm run build --workspace=apps/web
       - name: Release Gate Notice
         run: echo "Release verified for ${{ github.ref_name }}"

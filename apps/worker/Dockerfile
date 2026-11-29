@@ -1,8 +1,10 @@
 FROM node:22-alpine AS builder
 WORKDIR /app
-COPY package.json tsconfig.json ./
-COPY src ./src
-RUN npm install && npm run build
+COPY apps/worker/package.json apps/worker/tsconfig.json ./
+COPY apps/api/prisma ./prisma
+RUN npm install && npm install prisma@^5.22.0 --no-save && npx prisma generate
+COPY apps/worker/src ./src
+RUN npm run build
 
 FROM node:22-alpine AS runner
 WORKDIR /app
