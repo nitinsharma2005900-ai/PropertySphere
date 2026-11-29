@@ -40,12 +40,12 @@ function ListingsContent() {
   const [q, setQ] = useState(searchParams.get('q') ?? '');
   const [sort, setSort] = useState('recommended');
   const [savedOnly, setSavedOnly] = useState(false);
+  const [favorites, setFavorites] = useState<string[]>([]);
   const [storageReady, setStorageReady] = useState(false);
   useEffect(() => { try { const value = JSON.parse(localStorage.getItem('ps_saved_listings') || '[]'); if (Array.isArray(value)) setFavorites(value.filter(v => typeof v === 'string')); } catch {} setStorageReady(true); }, []);
   useEffect(() => { if (storageReady) localStorage.setItem('ps_saved_listings', JSON.stringify(favorites)); }, [favorites, storageReady]);
   const [bhk, setBhk] = useState('');
   const [maxRent, setMaxRent] = useState('');
-  const [favorites, setFavorites] = useState<string[]>([]);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
