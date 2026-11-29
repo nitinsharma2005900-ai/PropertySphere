@@ -24,3 +24,16 @@ const envSchema = z.object({
 });
 
 export const env = envSchema.parse(process.env);
+
+// Production/staging must not silently inherit public development credentials.
+if (env.NODE_ENV === 'production' || env.NODE_ENV === 'staging') {
+  const required = ['DATABASE_URL', 'REDIS_URL', 'JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'SIGNED_URL_SECRET', 'RAZORPAY_WEBHOOK_SECRET', 'ESIGN_WEBHOOK_SECRET', 'CORS_ORIGINS', 'ANALYTICS_SERVICE_URL'] as const;
+  for (const name of required) {
+    const value = process.env[name];
+    if (!value?.trim() || value.startsWith('dev-')) throw new Error(`Missing secure deployment configuration: ${name}`);
+  }
+  for (const name of ['JWT_ACCESS_SECRET', 'JWT_REFRESH_SECRET', 'SIGNED_URL_SECRET', 'RAZORPAY_WEBHOOK_SECRET', 'ESIGN_WEBHOOK_SECRET'] as const) {
+    if (env[name].length < 32) throw new Error(`${name} must contain at least 32 characters outside development`);
+  }
+  if (env.JWT_ACCESS_SECRET === env.JWT_REFRESH_SECRET) throw new Error('JWT access and refresh secrets must differ');
+}
